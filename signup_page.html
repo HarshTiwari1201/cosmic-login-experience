@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cosmic Login Experience</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+<script src="https://unpkg.com/three@0.155.0/build/three.min.js"></script>
+<script src="https://unpkg.com/gsap@3/dist/gsap.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Space Grotesk',sans-serif;
+  background:black;
+  color:white;
+  overflow-x:hidden;
+}
+canvas{
+  position:fixed;
+  inset:0;
+  z-index:-2;
+}
+
+/* HERO */
+.hero{
+  height:100vh;
+  display:grid;
+  place-items:center;
+  text-align:center;
+}
+.hero h1{
+  font-size:clamp(3rem,6vw,4.5rem);
+  text-shadow:0 0 40px #9f6bff;
+}
+.hero p{opacity:.8;margin-top:1rem}
+.enter{
+  margin-top:2.5rem;
+  padding:14px 40px;
+  border-radius:50px;
+  border:none;
+  background:linear-gradient(135deg,#7f5bff,#b388ff);
+  color:white;
+  cursor:pointer;
+  box-shadow:0 0 30px #9f6bff;
+}
+
+/* SOCIALS */
+.socials{margin-top:2rem}
+.socials a{
+  font-size:2rem;
+  margin:0 12px;
+  color:white;
+  text-shadow:0 0 20px #9f6bff;
+  transition:.3s;
+}
+.socials a:hover{color:#9f6bff;transform:scale(1.2)}
+
+/* POPUP */
+.overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.6);
+  backdrop-filter:blur(8px);
+  display:grid;
+  place-items:center;
+  opacity:0;
+  pointer-events:none;
+  transition:.6s;
+  z-index:10;
+}
+.overlay.active{opacity:1;pointer-events:all}
+.card{
+  width:380px;
+  padding:2.2rem 2.5rem 2.6rem;
+  border-radius:20px;
+  background:rgba(255,255,255,.08);
+  backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.2);
+  box-shadow:0 0 60px rgba(159,107,255,.4);
+  transform:scale(.7);
+  transition:.6s cubic-bezier(.2,.8,.2,1);
+  text-align:center;
+}
+.overlay.active .card{transform:scale(1)}
+
+/* 🐱 CAT */
+.cat-holder{
+  font-size:38px;
+  margin-bottom:6px;
+  animation:cat-float 2.5s ease-in-out infinite;
+  filter:drop-shadow(0 0 8px #9f6bff);
+  transition:.3s;
+}
+@keyframes cat-float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-6px)}
+}
+
+/* Cat typing reaction */
+.cat-typing{
+  animation:cat-type .3s infinite alternate;
+  filter:drop-shadow(0 0 16px #b388ff);
+}
+@keyframes cat-type{
+  from{transform:rotate(-4deg)}
+  to{transform:rotate(4deg)}
+}
+
+.demo{
+  font-size:.85rem;
+  opacity:.7;
+  margin-bottom:1rem;
+}
+
+input,button.login{
+  width:100%;
+  margin-top:1rem;
+  padding:14px;
+  border-radius:10px;
+  border:none;
+  background:rgba(255,255,255,.1);
+  color:white;
+}
+button.login{
+  background:linear-gradient(135deg,#7f5bff,#b388ff);
+  box-shadow:0 0 25px #9f6bff;
+  cursor:pointer;
+}
+
+/* FINAL */
+.final{
+  position:fixed;
+  inset:0;
+  background:radial-gradient(circle,#080015,black);
+  display:grid;
+  place-items:center;
+  text-align:center;
+  opacity:0;
+  pointer-events:none;
+  transition:1.5s;
+  z-index:20;
+}
+.final.show{opacity:1}
+.final p{opacity:.85;margin-top:.8rem}
+.creator{
+  margin-top:1.4rem;
+  font-size:.9rem;
+  opacity:.65;
+}
+.final a{
+  display:inline-block;
+  margin-top:2rem;
+  padding:14px 34px;
+  border-radius:50px;
+  border:1px solid #9f6bff;
+  color:white;
+  text-decoration:none;
+  box-shadow:0 0 25px #9f6bff;
+}
+</style>
+</head>
+
+<body>
+
+<audio id="openSound" src="https://assets.mixkit.co/sfx/preview/mixkit-space-warp-1681.mp3"></audio>
+<audio id="collapseSound" src="https://assets.mixkit.co/sfx/preview/mixkit-deep-space-transition-1521.mp3"></audio>
+
+<canvas id="galaxy"></canvas>
+
+<section class="hero">
+  <div>
+    <h1>Welcome Back, Explorer.</h1>
+    <p>Access the universe of my work.</p>
+    <button class="enter" onclick="openLogin()">Enter Portal</button>
+
+    <div class="socials">
+      <a href="https://github.com/HarshTiwari1201" target="_blank"><i class="fab fa-github"></i></a>
+      <a href="https://www.linkedin.com/in/harsh-tiwari1201007/" target="_blank"><i class="fab fa-linkedin"></i></a>
+    </div>
+  </div>
+</section>
+
+<div class="overlay" id="overlay">
+  <div class="card" id="loginCard">
+    <div class="cat-holder" id="cat">🐱</div>
+    <h2>Sign In</h2>
+    <div class="demo">Demo Login · Any input works</div>
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button class="login" onclick="login()">Sign In</button>
+  </div>
+</div>
+
+<div class="final" id="final">
+  <div>
+    <h1>Thank You for Visiting</h1>
+    <p>This experience showcases advanced frontend engineering.</p>
+    <div class="creator">Created by : Harsh Tiwari | B.Tech CSE</div>
+    <a href="https://www.linkedin.com/in/harsh-tiwari1201007/" target="_blank">Visit My LinkedIn</a>
+  </div>
+</div>
+
+<script>
+/* ================= THREE.JS ================= */
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,3000);
+camera.position.z=500;
+
+const renderer=new THREE.WebGLRenderer({canvas:galaxy,antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.autoClear=false;
+renderer.setClearColor(0x000000,0.15);
+
+/* STARS */
+const STAR_COUNT=innerWidth<768?12000:30000;
+const geo=new THREE.BufferGeometry();
+const pos=new Float32Array(STAR_COUNT*3);
+for(let i=0;i<pos.length;i++)pos[i]=(Math.random()-.5)*2000;
+geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+const stars=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffffff,size:1}));
+scene.add(stars);
+
+/* BLACK HOLE + GLOW */
+const hole=new THREE.Mesh(
+  new THREE.SphereGeometry(10,64,64),
+  new THREE.MeshBasicMaterial({color:0x000000})
+);
+hole.visible=false;
+scene.add(hole);
+
+const glow=new THREE.Mesh(
+  new THREE.SphereGeometry(14,64,64),
+  new THREE.MeshBasicMaterial({color:0x9f6bff,transparent:true,opacity:.18})
+);
+glow.visible=false;
+scene.add(glow);
+
+/* ANIMATE */
+function animate(){
+  requestAnimationFrame(animate);
+  stars.rotation.y+=0.0006;
+  renderer.render(scene,camera);
+}
+animate();
+
+/* CAT REACTS TO TYPING */
+const cat=document.getElementById("cat");
+["email","password"].forEach(id=>{
+  document.getElementById(id).addEventListener("input",()=>{
+    cat.classList.add("cat-typing");
+    clearTimeout(cat._t);
+    cat._t=setTimeout(()=>cat.classList.remove("cat-typing"),400);
+  });
+});
+
+/* UI */
+function openLogin(){
+  openSound.play();
+  overlay.classList.add("active");
+}
+
+/* CAT FALLS INTO BLACK HOLE */
+function login(){
+  overlay.classList.remove("active");
+  collapseSound.play();
+  hole.visible=true;
+  glow.visible=true;
+
+  gsap.to("#loginCard",{
+    y:200,
+    scale:0,
+    rotation:720,
+    duration:1.2,
+    ease:"power4.in"
+  });
+
+  let t=0;
+  const i=setInterval(()=>{
+    t+=.02;
+    hole.scale.setScalar(1+t*8);
+    glow.scale.setScalar(1+t*10);
+    glow.material.opacity=.18-t*.08;
+    stars.scale.setScalar(1-t*.28);
+    camera.position.z-=5;
+
+    if(t>1.5){
+      clearInterval(i);
+      gsap.to(renderer.domElement,{
+        opacity:0,
+        duration:1.2,
+        onComplete:()=>final.classList.add("show")
+      });
+    }
+  },16);
+}
+</script>
+
+</body>
+</html>
